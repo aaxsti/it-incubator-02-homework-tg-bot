@@ -5,7 +5,7 @@ import { showFactUseCase } from "../application/show-fact-use-case.ts";
 import { showJokeUseCase } from "../application/show-joke-use-case.ts";
 import { showStartUseCase } from "../application/show-start-use-case.ts";
 import { showWeatherUseCase } from "../application/show-weather-use-case.ts";
-import { telegramReplySender } from "../application/telegram-reply-sender.ts";
+import { telegramApiClient } from "../adapters/telegram-api-client.ts";
 import { commandsPresenter } from "./commands-presenter.ts";
 import { currencyPresenter } from "./currency-presenter.ts";
 import { dogPresenter } from "./dog-presenter.ts";
@@ -45,7 +45,7 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
       const result = showStartUseCase.execute(
         typeof firstName === "string" ? firstName : undefined,
       );
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         startPresenter.format(result),
       );
@@ -53,7 +53,7 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
     }
     case "/weather": {
       const result = await showWeatherUseCase.execute(argument);
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         weatherPresenter.format(result),
       );
@@ -67,7 +67,7 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
         to,
         ...extraArgs,
       );
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         currencyPresenter.format(result),
       );
@@ -75,7 +75,7 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
     }
     case "/joke": {
       const result = await showJokeUseCase.execute(argument);
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         jokePresenter.format(result),
       );
@@ -83,7 +83,7 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
     }
     case "/fact": {
       const result = await showFactUseCase.execute();
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         factPresenter.format(result),
       );
@@ -92,26 +92,26 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
     case "/dog": {
       const result = await showDogUseCase.execute();
       if (!result.ok) {
-        await telegramReplySender.sendMessage(
+        await telegramApiClient.sendMessage(
           chatId,
           dogPresenter.format(result),
         );
         return;
       }
       try {
-        await telegramReplySender.sendPhoto(chatId, result.data.photoUrl);
+        await telegramApiClient.sendPhoto(chatId, result.data.photoUrl);
       } catch {
         const fallback = dogPresenter.format({
           ok: false,
           error: "PHOTO_SEND_FAILED",
         });
-        await telegramReplySender.sendMessage(chatId, fallback);
+        await telegramApiClient.sendMessage(chatId, fallback);
       }
       return;
     }
     default: {
       const result = showCommandsUseCase.execute();
-      await telegramReplySender.sendMessage(
+      await telegramApiClient.sendMessage(
         chatId,
         commandsPresenter.format(result),
       );
