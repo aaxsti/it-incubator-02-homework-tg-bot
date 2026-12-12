@@ -1,4 +1,9 @@
 {
+  "workspace": [
+    "./supabase/functions/health",
+    "./supabase/functions/set-webhook",
+    "./supabase/functions/telegram-webhook"
+  ],
   "tasks": {
     "start": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor",
     "down": "supabase stop",
