@@ -6,9 +6,7 @@ export const showStartUseCase = {
       ok: true,
       data: {
         firstName: firstName.trim(),
-        examples: showCommandsUseCase.commands.map(
-          ({ name, example }) => example ?? name,
-        ),
+        commands: showCommandsUseCase.execute().data,
       },
     };
   },
