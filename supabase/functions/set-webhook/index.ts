@@ -1,6 +1,6 @@
 // Setup type definitions for built-in Supabase Runtime APIs
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { withSupabase } from "jsr:@supabase/server@^1";
+import "@supabase/functions-js/edge-runtime.d.ts";
+import { withSupabase } from "@supabase/server";
 import { config } from "../../src/config.ts";
 import { telegramApiClient } from "../../src/adapters/telegram-api-client.ts";
 
