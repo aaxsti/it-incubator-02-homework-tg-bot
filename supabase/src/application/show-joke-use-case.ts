@@ -1,27 +1,32 @@
-import { jokeApiClient } from '../adapters/joke-api-client.ts';
+import { jokeApiClient, jokeCategories } from "../adapters/joke-api-client.ts";
 
 export const showJokeUseCase = {
-  categories: ['Any', 'Programming', 'Misc', 'Dark', 'Pun', 'Spooky', 'Christmas'],
+  categories: jokeCategories,
 
-  async execute(categoryInput = 'Any') {
-    const clean = String(categoryInput ?? '').trim();
-    if (/\s/.test(clean)) return { ok: false, error: 'INVALID_INPUT' } as const;
+  async execute(categoryInput = "Any") {
+    const clean = String(categoryInput ?? "").trim();
+    if (/\s/.test(clean)) return { ok: false, error: "INVALID_INPUT" } as const;
 
-    const normalizedCategory = clean
-      ? clean[0].toUpperCase() + clean.slice(1).toLowerCase()
-      : 'Any';
-
-    if (!showJokeUseCase.categories.includes(normalizedCategory)) {
+    const categoryInputLower = (clean || "Any").toLowerCase();
+    const category = jokeCategories.find(
+      (value) => value.toLowerCase() === categoryInputLower,
+    );
+    if (!category) {
       return {
         ok: false,
-        error: 'NO_JOKES',
+        error: "NO_JOKES",
         category: clean,
       } as const;
     }
 
     try {
-      const joke = await jokeApiClient.fetchJoke(normalizedCategory);
-      if (!joke) return { ok: false, error: 'NO_JOKES', category: clean || normalizedCategory } as const;
+      const joke = await jokeApiClient.fetchJoke(category);
+      if (!joke)
+        return {
+          ok: false,
+          error: "NO_JOKES",
+          category: clean || category,
+        } as const;
 
       return {
         ok: true,
@@ -30,7 +35,7 @@ export const showJokeUseCase = {
     } catch {
       return {
         ok: false,
-        error: 'SERVICE_UNAVAILABLE',
+        error: "SERVICE_UNAVAILABLE",
       } as const;
     }
   },
