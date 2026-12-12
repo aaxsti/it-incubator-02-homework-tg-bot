@@ -21,7 +21,7 @@ export default {
       }
       if (
         req.headers.get("X-Telegram-Bot-Api-Secret-Token") !==
-          config.webhookSecret
+        config.webhookSecret
       ) {
         return Response.json({ message: "Unauthorized" }, { status: 401 });
       }

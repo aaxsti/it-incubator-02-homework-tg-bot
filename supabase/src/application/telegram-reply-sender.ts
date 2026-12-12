@@ -1,4 +1,4 @@
-import { telegramApiClient } from '../adapters/telegram-api-client.ts';
+import { telegramApiClient } from "../adapters/telegram-api-client.ts";
 
 type TelegramReplySender = {
   sendMessage(chatId: number, text: string): Promise<unknown>;

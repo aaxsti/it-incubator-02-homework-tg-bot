@@ -27,7 +27,9 @@ export type TelegramUpdate = {
 export async function routeMessage(message: TelegramMessage): Promise<void> {
   const chatId = message.chat?.id;
   if (
-    typeof chatId !== "number" || !Number.isSafeInteger(chatId) || chatId === 0
+    typeof chatId !== "number" ||
+    !Number.isSafeInteger(chatId) ||
+    chatId === 0
   ) {
     return;
   }
