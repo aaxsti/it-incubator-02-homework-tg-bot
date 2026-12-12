@@ -5,8 +5,37 @@
     "./supabase/functions/telegram-webhook"
   ],
   "tasks": {
-    "start": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor",
-    "down": "supabase stop",
-    "reset": "supabase stop --no-backup"
+    "dev:start": {
+      "description": "Start Supabase, Edge Functions with hot reload, and the Telegram webhook over Tailscale Funnel",
+      "command": "deno run --allow-read=.env.local --allow-run=deno,supabase,tailscale --allow-net scripts/dev.ts start"
+    },
+    "dev": {
+      "description": "Start Supabase and Edge Functions with hot reload for local development",
+      "command": "deno task start && deno task functions:dev"
+    },
+    "start": {
+      "description": "Start the minimal local Supabase stack",
+      "command": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor"
+    },
+    "down": {
+      "description": "Stop the local Supabase stack and keep its data",
+      "command": "supabase stop"
+    },
+    "tunnel": {
+      "description": "Serve the local Telegram webhook over Tailscale Funnel",
+      "command": "deno run --allow-run=tailscale --allow-net scripts/dev.ts tunnel"
+    },
+    "webhook:set": {
+      "description": "Register the Telegram webhook if its URL changed (pass the HTTPS tunnel URL)",
+      "command": "deno run --env-file=.env.local --allow-env=TELEGRAM_BOT_TOKEN,WEBHOOK_SECRET,WEATHER_API_KEY,PUBLIC_URL --allow-net=api.telegram.org scripts/dev.ts webhook"
+    },
+    "functions:dev": {
+      "description": "Serve local Edge Functions with hot reload",
+      "command": "supabase functions serve --env-file .env.local"
+    },
+    "reset": {
+      "description": "Stop the local Supabase stack and discard its data",
+      "command": "supabase stop --no-backup"
+    }
   }
 }

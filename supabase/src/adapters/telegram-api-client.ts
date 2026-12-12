@@ -14,7 +14,9 @@ export const telegramApiClient = {
     const result = await response.json();
     if (!response.ok || !result.ok) {
       throw new Error(
-        `Telegram API ${method} failed: ${result.description ?? response.statusText}`,
+        `Telegram API ${method} failed: ${
+          result.description ?? response.statusText
+        }`,
       );
     }
     return result.result;
@@ -24,6 +26,9 @@ export const telegramApiClient = {
   },
   sendPhoto(chatId: number, photo: string) {
     return telegramApiClient.call("sendPhoto", { chat_id: chatId, photo });
+  },
+  getWebhookInfo(): Promise<{ url: string }> {
+    return telegramApiClient.call("getWebhookInfo", {});
   },
   setWebhook(url: string, secretToken?: string) {
     return telegramApiClient.call("setWebhook", {
