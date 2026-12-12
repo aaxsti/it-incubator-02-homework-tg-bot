@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Component>
+
+title C3. telegram-webhook Components
+
+System_Ext(telegram, "Telegram Bot API", "Delivers updates and accepts text and photos")
+System_Ext(dataApis, "External Data Services", "WeatherAPI, Frankfurter, JokeAPI, Useless Facts, and Dog CEO")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Boundary(presentation, "presentation") {
+        Component(http, "HTTP Handler", "Edge Function · index.ts", "Accepts POST requests and verifies the webhook secret")
+        Component(router, "Command Router", "routeMessage", "Parses the message, selects a command, and uses a presenter to format the reply")
+    }
+
+    Boundary(application, "application") {
+        Component(useCases, "Command Use Cases", "TypeScript", "Run /start, /weather, /convert, /joke, /fact, and /dog, and provide a command list")
+        Component(sender, "Reply Sender", "telegramReplySender", "Provides methods for sending text and photos")
+    }
+
+    Boundary(adapters, "adapters") {
+        Component(dataClients, "External API Clients", "TypeScript", "Fetch data for commands")
+        Component(telegramClient, "Telegram API Client", "telegramApiClient", "Calls sendMessage and sendPhoto")
+    }
+}
+
+Rel_D(telegram, http, "Delivers the update", "HTTPS · POST")
+Rel_D(http, router, "Passes the message")
+Rel_D(router, useCases, "Runs the command use case")
+Rel_D(router, sender, "Passes the reply for delivery")
+Rel_D(useCases, dataClients, "Requests data")
+Rel_D(sender, telegramClient, "Delegates reply delivery")
+Rel_D(dataClients, dataApis, "Requests data", "HTTPS")
+Rel_U(telegramClient, telegram, "Sends text or a photo", "HTTPS")
+@enduml

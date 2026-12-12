@@ -1,0 +1,7 @@
+{
+  "tasks": {
+    "start": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor",
+    "down": "supabase stop",
+    "reset": "supabase stop --no-backup"
+  }
+}
