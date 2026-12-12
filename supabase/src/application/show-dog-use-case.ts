@@ -1,4 +1,4 @@
-import { dogApiClient } from '../adapters/dog-api-client.ts';
+import { dogApiClient } from "../adapters/dog-api-client.ts";
 
 export const showDogUseCase = {
   async execute() {
@@ -11,7 +11,7 @@ export const showDogUseCase = {
     } catch {
       return {
         ok: false,
-        error: 'SERVICE_UNAVAILABLE',
+        error: "SERVICE_UNAVAILABLE",
       } as const;
     }
   },

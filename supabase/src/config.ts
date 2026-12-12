@@ -7,11 +7,9 @@ interface Config {
   publicUrl: string;
 }
 
-// Values come from environment variables (locally from .env, see .env.example).
 const rawConfig: Record<keyof Config, string | undefined> = {
   telegramToken: env.TELEGRAM_BOT_TOKEN,
   webhookSecret: env.WEBHOOK_SECRET,
-  // Free key after registration: https://www.weatherapi.com/my/
   weatherApiKey: env.WEATHER_API_KEY,
   publicUrl: env.PUBLIC_URL,
 };

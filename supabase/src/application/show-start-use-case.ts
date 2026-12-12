@@ -1,12 +1,14 @@
-import { showCommandsUseCase } from './show-commands-use-case.ts';
+import { showCommandsUseCase } from "./show-commands-use-case.ts";
 
 export const showStartUseCase = {
-  execute(firstName = '') {
+  execute(firstName = "") {
     return {
       ok: true,
       data: {
         firstName: firstName.trim(),
-        examples: showCommandsUseCase.commands.map(({ name, example }) => example ?? name),
+        examples: showCommandsUseCase.commands.map(
+          ({ name, example }) => example ?? name,
+        ),
       },
     };
   },
