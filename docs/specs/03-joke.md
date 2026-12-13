@@ -115,7 +115,7 @@ A meowntain.
 | Авторизация | Не нужна, ключ не требуется |
 | Вид шутки | Поле `type`: `single` или `twopart` |
 | Используемые поля ответа | `single`: `joke`. `twopart`: `setup`, `delivery` |
-| Подходящей шутки нет | Ответ с `error: true` и `code: 106`, без `internalError: true`. Адаптер распознаёт его при HTTP 2xx, 400 или 404 |
+| Подходящей шутки нет | Ответ с `error: true` и `code: 106`, без `internalError: true` и `safe: false`. Адаптер распознаёт его при HTTP 2xx, 400 или 404 |
 | Документация | `https://v2.jokeapi.dev/` |
  
 ## 7. Нефункциональные требования

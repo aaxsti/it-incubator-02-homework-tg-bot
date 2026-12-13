@@ -21,9 +21,13 @@ export const jokeApiClient = {
     }
 
     const raw = await response.json();
-    if (raw?.error === true && raw.code === 106 && raw.internalError !== true)
+    if (raw?.safe === false) {
+      throw new Error("JokeAPI returned an unsafe response");
+    }
+    if (raw?.error === true && raw.code === 106 && raw.internalError !== true) {
       return null;
-    if (!response.ok || raw?.error !== false || raw.safe === false) {
+    }
+    if (!response.ok || raw?.error !== false) {
       throw new Error("JokeAPI returned an error or an invalid response");
     }
 

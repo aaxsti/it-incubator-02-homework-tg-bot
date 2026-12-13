@@ -16,7 +16,7 @@ Deployment_Node(workstation, "Developer workstation", "Local machine") {
     Deployment_Node(host, "Host processes", "Deno and OpenSSH") {
         Container(dev, "Development script", "Deno / scripts/dev.ts", "Starts the stack, checks readiness, maintains the tunnel and registers the webhook when its URL changes")
         Container(proxy, "Webhook proxy", "Deno / scripts/dev.ts", "Listens on 127.0.0.1:80, returns 405 for non-POST requests to the webhook path, and forwards POST with the Telegram secret header")
-        Container(ssh, "SSH tunnel client", "OpenSSH", "Uses reverse port forwarding to reach the local proxy")
+        Container(ssh, "SSH tunnel client", "OpenSSH", "Uses non-interactive reverse port forwarding to reach the local proxy")
     }
     Deployment_Node(stack, "Local Supabase stack", "Supabase CLI / Docker") {
         Container(gateway, "Supabase API gateway", "HTTP :54321", "Routes /functions/v1/* to Edge Runtime")
@@ -30,7 +30,7 @@ Deployment_Node(workstation, "Developer workstation", "Local machine") {
 
 Rel(developer, dev, "Runs deno task dev:start")
 Rel(dev, runtime, "Starts supabase functions serve after supabase start")
-Rel(dev, gateway, "Checks GET /functions/v1/health", "HTTP")
+Rel(dev, gateway, "Checks GET /functions/v1/health at startup and for each new tunnel", "HTTP")
 Rel(dev, ssh, "Starts and reconnects SSH")
 Rel(ssh, serveo, "Establishes reverse port forwarding", "SSH")
 Rel(dev, telegram, "webhook:set calls getWebhookInfo, then setWebhook if the URL changed", "HTTPS/JSON")

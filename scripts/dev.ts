@@ -2,6 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parseEnv, stripVTControlCharacters } from "node:util";
 
 const gateway = "http://127.0.0.1:54321";
+const healthUrl = gateway + "/functions/v1/health";
 export const webhookPath = "/functions/v1/telegram-webhook";
 const proxyHost = "127.0.0.1";
 const proxyPort = 80;
@@ -130,9 +131,9 @@ export function serveoSshArgs(key = "", hostname = "") {
     "ServerAliveCountMax=3",
     "-o",
     "ExitOnForwardFailure=yes",
-    ...(key
-      ? ["-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-i", key]
-      : []),
+    "-o",
+    "BatchMode=yes",
+    ...(key ? ["-o", "IdentitiesOnly=yes", "-i", key] : []),
     "-R",
     [hostname, "80", proxyHost, proxyPort].filter(Boolean).join(":"),
     "serveo.net",
@@ -212,6 +213,13 @@ async function waitForServeo(url: Promise<string>, failure: Promise<never>) {
   }
 }
 
+export async function waitForTunnelReady(route: string, signal: AbortSignal) {
+  await Promise.all([
+    waitForHttp(route, 405, signal, "HEAD"),
+    waitForHttp(healthUrl, 200, signal),
+  ]);
+}
+
 async function monitorServeo(url: string, signal: AbortSignal): Promise<never> {
   while (true) {
     await delay(10_000, undefined, { signal });
@@ -279,7 +287,7 @@ async function connectServeo(
     const route = publicUrl + webhookPath;
     await Promise.race([
       ended.promise,
-      waitForHttp(route, 405, signal, "HEAD"),
+      waitForTunnelReady(route, signal),
     ]);
     markReady();
     console.log(`[Serveo] Tunnel ready at ${publicUrl}`);
@@ -337,7 +345,7 @@ async function runSession(startStack: boolean) {
       );
       await Promise.race([
         failure.promise,
-        waitForHttp(gateway + "/functions/v1/health", 200, signal),
+        waitForHttp(healthUrl, 200, signal),
       ]);
     }
 
