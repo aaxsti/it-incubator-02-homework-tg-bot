@@ -33,9 +33,9 @@
 | `/functions/v1/health` | На `GET` возвращает `200` и `{"status":"ok"}`. Для остальных методов возвращает `405` с `Allow: GET`. |
 
 - Для модулей, которые загружают `config.ts`, обязательны `TELEGRAM_BOT_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY`. `PUBLIC_URL` нужен функции `set-webhook`.
-- `deno task dev` запускает локальный Supabase и обслуживает Edge Functions с переменными из `.env.local`. Локальный шлюз доступен по `http://127.0.0.1:54321`.
+- `deno task dev:local` запускает локальный Supabase и обслуживает Edge Functions с переменными из `.env.local`. Локальный шлюз доступен по `http://127.0.0.1:54321`.
 - На Windows `deno task dev:start` проверяет доступность Linux-движка Docker и при необходимости запускает Docker Desktop перед Supabase. Проверка и ожидание занимают не более двух минут.
-- `deno task dev:start` открывает анонимный туннель Serveo к локальному вебхуку и переподключается после истечения срока или обрыва. При заданном `SERVEO_SSH_KEY` туннель использует указанный ключ. После проверки публичного маршрута и локальной функции `health` скрипт вызывает `deno task webhook:set <https://tunnel-host>`. Задача получает текущий URL через Telegram `getWebhookInfo` и вызывает `setWebhook` только при изменении URL. [Инструкция по Serveo](docs/serveo.md) · [Диаграмма локального развёртывания](docs/c4/04-deployment-local.puml)
+- `deno task dev:start` открывает анонимный туннель Serveo к локальному вебхуку и переподключается после истечения срока или обрыва. При заданном `SERVEO_SSH_KEY` туннель использует указанный ключ. После проверки публичного маршрута и локальной функции `health` скрипт вызывает `deno task dev:webhook:set <https://tunnel-host>`. Задача получает текущий URL через Telegram `getWebhookInfo` и вызывает `setWebhook` только при изменении URL. [Инструкция по Serveo](docs/serveo.md) · [Диаграмма локального развёртывания](docs/c4/04-deployment-local.puml)
 
 ## Команды и принятые решения
 

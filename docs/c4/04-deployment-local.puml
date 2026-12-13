@@ -34,7 +34,7 @@ Rel(dev, gateway, "Checks GET /functions/v1/health at startup and for each new t
 Rel(dev, proxy, "Starts the proxy after the initial health check")
 Rel(dev, ssh, "Starts and reconnects SSH")
 Rel(ssh, serveo, "Establishes reverse port forwarding", "SSH")
-Rel(dev, telegram, "Runs webhook:set after both checks. Calls getWebhookInfo, then setWebhook if the URL changed. Retries failed registration while connected", "HTTPS/JSON")
+Rel(dev, telegram, "Runs dev:webhook:set after both checks. Calls getWebhookInfo, then setWebhook if the URL changed. Retries failed registration while connected", "HTTPS/JSON")
 Rel(dev, serveo, "Expects HTTP 405 from HEAD on the public webhook path at connection and during monitoring", "HTTPS")
 Rel(telegram, serveo, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
 Rel(serveo, ssh, "Delivers webhook requests through the reverse tunnel", "SSH")

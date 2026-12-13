@@ -10,31 +10,31 @@
       "description": "Start Supabase and Edge Functions, keep Serveo connected, and update the Telegram webhook when its URL changes",
       "command": "deno run --allow-read=.env.local --allow-run=deno,docker,supabase,ssh --allow-net scripts/dev.ts start"
     },
-    "dev": {
+    "dev:local": {
       "description": "Start Supabase and Edge Functions with hot reload for local development",
-      "command": "deno task start && deno task functions:dev"
+      "command": "deno task dev:up && deno task dev:functions"
     },
-    "start": {
+    "dev:up": {
       "description": "Start the minimal local Supabase stack",
       "command": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor"
     },
-    "down": {
+    "dev:down": {
       "description": "Stop the local Supabase stack and keep its data",
       "command": "supabase stop"
     },
-    "tunnel": {
+    "dev:tunnel": {
       "description": "Keep a Serveo tunnel to the local webhook proxy on port 80 and print its URL after each connection",
       "command": "deno run --allow-read=.env.local --allow-run=ssh --allow-net scripts/dev.ts tunnel"
     },
-    "webhook:set": {
+    "dev:webhook:set": {
       "description": "Register the Telegram webhook if its URL changed (pass the HTTPS tunnel URL)",
       "command": "deno run --env-file=.env.local --allow-env=TELEGRAM_BOT_TOKEN,WEBHOOK_SECRET,WEATHER_API_KEY,PUBLIC_URL --allow-net=api.telegram.org scripts/dev.ts webhook"
     },
-    "functions:dev": {
+    "dev:functions": {
       "description": "Serve local Edge Functions with hot reload",
       "command": "supabase functions serve --env-file .env.local"
     },
-    "reset": {
+    "dev:reset": {
       "description": "Stop the local Supabase stack and discard its data",
       "command": "supabase stop --no-backup"
     }

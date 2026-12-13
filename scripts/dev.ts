@@ -302,7 +302,7 @@ async function registerTunnelWebhook(publicUrl: string, signal: AbortSignal) {
     signal.throwIfAborted();
     try {
       await runTask(
-        ["webhook:set", publicUrl],
+        ["dev:webhook:set", publicUrl],
         AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
       );
       return;
@@ -407,7 +407,7 @@ async function runSession(startStack: boolean) {
   try {
     if (startStack) {
       if (Deno.build.os === "windows") await ensureWindowsDocker(signal);
-      await runTask(["start"], signal);
+      await runTask(["dev:up"], signal);
       watch(
         spawn(
           "supabase",
@@ -459,7 +459,7 @@ async function main([action, publicUrl]: string[]) {
     return;
   }
   if (action !== "webhook" || !publicUrl) {
-    throw new Error("Usage: deno task webhook:set <https://tunnel-host>");
+    throw new Error("Usage: deno task dev:webhook:set <https://tunnel-host>");
   }
   const { config } = await import("../supabase/src/config.ts");
   const { telegramApiClient } =
