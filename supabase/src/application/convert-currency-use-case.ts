@@ -1,9 +1,9 @@
 import { frankfurterApiClient } from "../adapters/frankfurter-api-client.ts";
 
-const currencyCode = /^(?:[A-Z]{3}|USDC|USDT)$/i;
+const currencyCode = /^[A-Z]{3,}$/i;
 
 function decimalParts(value: string) {
-  const [mantissa, exponent = "0"] = value.split("e");
+  const [mantissa, exponent = "0"] = value.split(/e/i);
   const [whole, fraction = ""] = mantissa.split(".");
   return {
     digits: BigInt(whole + fraction),
@@ -11,11 +11,8 @@ function decimalParts(value: string) {
   };
 }
 
-function multiplyDecimals(amount: string, rate: number) {
-  const left = decimalParts(amount);
-  const right = decimalParts(String(rate));
-  const digits = String(left.digits * right.digits);
-  const scale = left.scale + right.scale;
+function decimalText(value: bigint, scale: number) {
+  const digits = String(value);
   if (scale <= 0) return digits + "0".repeat(-scale);
 
   const padded = digits.padStart(scale + 1, "0");
@@ -59,12 +56,23 @@ export const convertCurrencyUseCase = {
       }
 
       const { date } = quote;
-      const rate = from === to ? 1 : quote.rate;
-      const convertedAmount = multiplyDecimals(normalizedAmount, rate);
+      const source = decimalParts(normalizedAmount);
+      const rate = decimalParts(from === to ? "1" : quote.rate);
+      const convertedAmount = decimalText(
+        source.digits * rate.digits,
+        source.scale + rate.scale,
+      );
 
       return {
         ok: true,
-        data: { amount, from, to, rate, date, convertedAmount },
+        data: {
+          amount: decimalText(source.digits, source.scale),
+          from,
+          to,
+          rate: decimalText(rate.digits, rate.scale),
+          date,
+          convertedAmount,
+        },
       } as const;
     } catch {
       return { ok: false, error: "RATE_UNAVAILABLE" } as const;
