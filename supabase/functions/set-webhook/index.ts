@@ -11,6 +11,11 @@ export default {
       auth: "none",
     },
     async () => {
+      if (!config.publicUrl) {
+        return Response.json({ error: "PUBLIC_URL is required" }, {
+          status: 500,
+        });
+      }
       const webhookUrl = new URL(
         "/functions/v1/telegram-webhook",
         config.publicUrl,

@@ -4,14 +4,13 @@ interface Config {
   telegramToken: string;
   webhookSecret: string;
   weatherApiKey: string;
-  publicUrl: string;
+  publicUrl?: string;
 }
 
-const rawConfig: Record<keyof Config, string | undefined> = {
+const rawConfig: Record<keyof Omit<Config, "publicUrl">, string | undefined> = {
   telegramToken: env.TELEGRAM_BOT_TOKEN,
   webhookSecret: env.WEBHOOK_SECRET,
   weatherApiKey: env.WEATHER_API_KEY,
-  publicUrl: env.PUBLIC_URL,
 };
 
 const missing = Object.entries(rawConfig)
@@ -19,8 +18,13 @@ const missing = Object.entries(rawConfig)
   .map(([key]) => key);
 if (missing.length > 0) {
   throw new Error(
-    `Missing config values (check environment variables, see .env.example): ${missing.join(", ")}`,
+    `Missing config values (check environment variables, see .env.example): ${
+      missing.join(", ")
+    }`,
   );
 }
 
-export const config = rawConfig as Config;
+export const config: Config = {
+  ...rawConfig as Omit<Config, "publicUrl">,
+  publicUrl: env.PUBLIC_URL?.trim() || undefined,
+};

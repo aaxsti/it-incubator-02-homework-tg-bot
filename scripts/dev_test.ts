@@ -1,44 +1,89 @@
 import {
-  canReuseFunnel,
   forwardWebhook,
+  keepServeoConnected,
+  readServeoOutput,
   registerWebhook,
+  serveoSshArgs,
   webhookPath,
 } from "./dev.ts";
 
-Deno.test("reuses the existing public Tailscale proxy and protects other routes", () => {
-  const host = "dev.example.ts.net";
-  const endpoint = host + ":443";
-  const config = {
-    TCP: { 443: { HTTPS: true } },
-    Web: {
-      [endpoint]: { Handlers: { "/": { Proxy: "http://127.0.0.1:3002" } } },
-    },
-    AllowFunnel: { [endpoint]: true },
-  };
-  if (!canReuseFunnel(host, config) || canReuseFunnel(host, null)) {
-    throw new Error("Expected to reuse only the configured Funnel");
+Deno.test("reconnects Serveo until the development session is stopped", async () => {
+  const controller = new AbortController();
+  const delays: number[] = [];
+  let attempts = 0;
+  await keepServeoConnected(controller.signal, (_signal, markReady) => {
+    attempts++;
+    if (attempts === 2) markReady();
+    if (attempts === 4) controller.abort();
+    return Promise.reject(new Error("SSH disconnected"));
+  }, (delay) => {
+    delays.push(delay);
+    return Promise.resolve();
+  });
+  if (attempts !== 4 || delays.join() !== "1000,1000,2000") {
+    throw new Error("Expected retries, backoff reset, and a clean stop");
   }
+});
 
-  for (
-    const conflict of [
-      { ...config, AllowFunnel: {} },
-      {
-        ...config,
-        Web: {
-          [endpoint]: { Handlers: { "/": { Proxy: "http://127.0.0.1:4000" } } },
-        },
-      },
-    ]
+Deno.test("builds anonymous and authenticated Serveo SSH commands", () => {
+  const anonymous = serveoSshArgs();
+  const key = "C:/Users/Example User/.ssh/serveo";
+  const authenticated = serveoSshArgs(key, "my-app.serveousercontent.com");
+  if (
+    anonymous.includes("-i") ||
+    anonymous.includes("BatchMode=yes") ||
+    !anonymous.includes("80:127.0.0.1:80") ||
+    !authenticated.includes("BatchMode=yes") ||
+    authenticated[authenticated.indexOf("-i") + 1] !== key ||
+    !authenticated.includes("my-app.serveousercontent.com:80:127.0.0.1:80")
   ) {
+    throw new Error("Expected anonymous forwarding and explicit key selection");
+  }
+});
+
+Deno.test("rejects a Serveo hostname containing a URL or remote-forward syntax", () => {
+  for (const hostname of ["https://my-app.example", "my-app.example:22"]) {
     try {
-      canReuseFunnel(host, conflict);
-    } catch (error) {
-      if (
-        error instanceof Error && error.message.includes("already configured")
-      ) continue;
-      throw error;
+      serveoSshArgs("key", hostname);
+    } catch {
+      continue;
     }
-    throw new Error("Expected a conflicting Tailscale route to be rejected");
+    throw new Error(`Unexpectedly accepted ${hostname}`);
+  }
+});
+
+Deno.test("reads the assigned HTTPS origin from the Serveo SSH stream", async () => {
+  for (
+    const [protocol, host] of [
+      ["HTTP", "first.serveo.net"],
+      ["HTTPS", "second.serveousercontent.com"],
+    ] as const
+  ) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(
+          "See https://serveo.net/docs/\r\n\x1b[32mForwarding " +
+            protocol + " traffic from https://",
+        ));
+        controller.enqueue(encoder.encode(host + "/\x1b[0m\r\n"));
+        controller.enqueue(encoder.encode("Tunnel closed\n"));
+        controller.close();
+      },
+    });
+    const urls: string[] = [];
+    const lines: string[] = [];
+    await readServeoOutput(stream, (url) => urls.push(url), (line) => {
+      lines.push(line);
+    });
+    if (urls.length !== 1 || urls[0] !== `https://${host}`) {
+      throw new Error(`Expected the assigned HTTPS origin for ${host}`);
+    }
+    if (lines.at(-1) !== "Tunnel closed") {
+      throw new Error(
+        "Expected SSH output to be drained after finding the URL",
+      );
+    }
   }
 });
 

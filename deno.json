@@ -6,8 +6,8 @@
   ],
   "tasks": {
     "dev:start": {
-      "description": "Start Supabase, Edge Functions with hot reload, and the Telegram webhook over Tailscale Funnel",
-      "command": "deno run --allow-read=.env.local --allow-run=deno,supabase,tailscale --allow-net scripts/dev.ts start"
+      "description": "Start Supabase and Edge Functions, keep Serveo connected, and update the Telegram webhook when its URL changes",
+      "command": "deno run --allow-read=.env.local --allow-run=deno,supabase,ssh --allow-net scripts/dev.ts start"
     },
     "dev": {
       "description": "Start Supabase and Edge Functions with hot reload for local development",
@@ -22,8 +22,8 @@
       "command": "supabase stop"
     },
     "tunnel": {
-      "description": "Serve the local Telegram webhook over Tailscale Funnel",
-      "command": "deno run --allow-run=tailscale --allow-net scripts/dev.ts tunnel"
+      "description": "Keep a Serveo tunnel to the local webhook proxy on port 80 and print its URL after each connection",
+      "command": "deno run --allow-read=.env.local --allow-run=ssh --allow-net scripts/dev.ts tunnel"
     },
     "webhook:set": {
       "description": "Register the Telegram webhook if its URL changed (pass the HTTPS tunnel URL)",

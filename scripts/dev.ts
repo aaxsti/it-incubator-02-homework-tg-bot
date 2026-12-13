@@ -1,9 +1,12 @@
+import { setTimeout as delay } from "node:timers/promises";
+import { parseEnv, stripVTControlCharacters } from "node:util";
+
 const gateway = "http://127.0.0.1:54321";
 export const webhookPath = "/functions/v1/telegram-webhook";
-const funnelPort = 443;
-const proxyPort = 3002;
-const proxyUrl = `http://127.0.0.1:${proxyPort}`;
+const proxyHost = "127.0.0.1";
+const proxyPort = 80;
 const secretHeader = "x-telegram-bot-api-secret-token";
+const localEnvFile = ".env.local";
 
 type WebhookClient = {
   getWebhookInfo(): Promise<{ url: string }>;
@@ -72,8 +75,9 @@ async function waitForHttp(
   status: number,
   signal: AbortSignal,
   method = "GET",
+  timeout = 45_000,
 ) {
-  const deadline = AbortSignal.any([signal, AbortSignal.timeout(45_000)]);
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   while (!deadline.aborted) {
     try {
       const response = await fetch(url, {
@@ -84,55 +88,226 @@ async function waitForHttp(
       await response.body?.cancel();
       if (response.status === status) return;
     } catch {
-      // Supabase or Tailscale Funnel may still be starting.
+      // Supabase or the public route may still be starting.
     }
     if (!deadline.aborted) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await delay(500, undefined, { signal: deadline }).catch(() => {});
     }
   }
+  signal.throwIfAborted();
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-type FunnelStatus = {
-  TCP?: Record<string, unknown>;
-  Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }>;
-  AllowFunnel?: Record<string, boolean>;
-  Foreground?: Record<string, FunnelStatus>;
-};
-
-export function canReuseFunnel(host: string, status: FunnelStatus | null) {
-  const endpoint = `${host}:${funnelPort}`;
-  const configs = [status, ...Object.values(status?.Foreground ?? {})];
-  for (const config of configs) {
-    if (!config) continue;
-    if (
-      config.AllowFunnel?.[endpoint] &&
-      config.Web?.[endpoint]?.Handlers?.["/"]?.Proxy === proxyUrl
-    ) return true;
-    if (config.TCP?.[funnelPort] || config.Web?.[endpoint]) {
-      throw new Error(
-        `Tailscale port ${funnelPort} is already configured for another route`,
-      );
-    }
-  }
-  return false;
-}
-
-async function tailscaleStatus<T>(
-  args: string[],
-  signal: AbortSignal,
-): Promise<T> {
-  const result = await new Deno.Command("tailscale", { args, signal }).output();
-  const decoder = new TextDecoder();
-  if (!result.success) {
+export function serveoSshArgs(key = "", hostname = "") {
+  if (
+    hostname &&
+    (hostname.length > 253 ||
+      hostname
+        .split(".")
+        .some(
+          (label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label),
+        ))
+  ) {
     throw new Error(
-      decoder.decode(result.stderr).trim() || "Tailscale status failed",
+      "SERVEO_HOSTNAME must be a hostname without a scheme or port",
     );
   }
-  return JSON.parse(decoder.decode(result.stdout));
+  if (hostname && !key) {
+    throw new Error("Set SERVEO_SSH_KEY to use a reserved SERVEO_HOSTNAME");
+  }
+
+  return [
+    "-T",
+    "-p",
+    "443",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=30",
+    "-o",
+    "ServerAliveCountMax=3",
+    "-o",
+    "ExitOnForwardFailure=yes",
+    ...(key
+      ? ["-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-i", key]
+      : []),
+    "-R",
+    [hostname, "80", proxyHost, proxyPort].filter(Boolean).join(":"),
+    "serveo.net",
+  ];
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function keepServeoConnected(
+  signal: AbortSignal,
+  connect: (signal: AbortSignal, markReady: () => void) => Promise<never>,
+  wait: (ms: number) => Promise<void> = (ms) =>
+    delay(ms, undefined, { signal }),
+) {
+  let retryMs = 1_000;
+  for (let attempt = 1; !signal.aborted; attempt++) {
+    console.log(`[Serveo] Connecting (attempt ${attempt})`);
+    try {
+      await connect(signal, () => {
+        retryMs = 1_000;
+      });
+    } catch (error) {
+      if (signal.aborted) return;
+      console.warn(
+        `[Serveo] ${errorMessage(error)}. Reconnecting in ${retryMs / 1_000}s`,
+      );
+    }
+
+    try {
+      await wait(retryMs);
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    }
+    retryMs = Math.min(retryMs * 2, 30_000);
+  }
+}
+
+export async function readServeoOutput(
+  output: ReadableStream<Uint8Array>,
+  onUrl: (url: string) => void,
+  log: (line: string) => void,
+) {
+  function handleLine(raw: string) {
+    const line = stripVTControlCharacters(raw).trim();
+    if (!line) return;
+    log(line);
+    const match = line.match(
+      /^Forwarding HTTPS? traffic from (https:\/\/[^\s]+)/i,
+    );
+    const url = match ? URL.parse(match[1]) : null;
+    if (url && !url.username && !url.password) onUrl(url.origin);
+  }
+
+  let pending = "";
+  for await (const chunk of output.pipeThrough(new TextDecoderStream())) {
+    const lines = (pending + chunk).split("\n");
+    pending = lines.pop() ?? "";
+    for (const line of lines) handleLine(line);
+  }
+  handleLine(pending);
+}
+
+async function waitForServeo(url: Promise<string>, failure: Promise<never>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Timed out waiting for the Serveo HTTPS URL")),
+      45_000,
+    );
+  });
+  try {
+    return await Promise.race([url, failure, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function monitorServeo(url: string, signal: AbortSignal): Promise<never> {
+  while (true) {
+    await delay(10_000, undefined, { signal });
+    await waitForHttp(url, 405, signal, "HEAD", 10_000);
+  }
+}
+
+async function registerTunnelWebhook(publicUrl: string, signal: AbortSignal) {
+  while (true) {
+    signal.throwIfAborted();
+    try {
+      await runTask(
+        ["webhook:set", publicUrl],
+        AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+      );
+      return;
+    } catch (error) {
+      signal.throwIfAborted();
+      console.warn(`[Serveo] ${errorMessage(error)}. Retrying webhook in 5s`);
+      await delay(5_000, undefined, { signal });
+    }
+  }
+}
+
+async function connectServeo(
+  args: string[],
+  hostname: string,
+  startStack: boolean,
+  sessionSignal: AbortSignal,
+  markReady: () => void,
+): Promise<never> {
+  const controller = new AbortController();
+  const signal = AbortSignal.any([sessionSignal, controller.signal]);
+  signal.throwIfAborted();
+  const ssh = new Deno.Command("ssh", {
+    args,
+    signal,
+    stdin: "null",
+    stdout: "piped",
+    stderr: "piped",
+  }).spawn();
+  const ended = Promise.withResolvers<never>();
+  const serveo = Promise.withResolvers<string>();
+  function log(line: string) {
+    console.log(`[Serveo SSH] ${line}`);
+    if (/port forwarding expired/i.test(line)) {
+      ended.reject(new Error("Anonymous HTTP tunnel expired"));
+    }
+  }
+  const running: Promise<unknown>[] = [
+    ssh.status.then(({ code }) => {
+      ended.reject(new Error(`SSH session closed (exit code ${code})`));
+    }, ended.reject),
+    readServeoOutput(ssh.stdout, serveo.resolve, log).catch(ended.reject),
+    readServeoOutput(ssh.stderr, serveo.resolve, log).catch(ended.reject),
+  ];
+
+  try {
+    const publicUrl = await waitForServeo(serveo.promise, ended.promise);
+    if (hostname && new URL(publicUrl).hostname !== hostname.toLowerCase()) {
+      throw new Error(
+        `Expected hostname ${hostname}, but Serveo assigned ${publicUrl}`,
+      );
+    }
+    const route = publicUrl + webhookPath;
+    await Promise.race([
+      ended.promise,
+      waitForHttp(route, 405, signal, "HEAD"),
+    ]);
+    markReady();
+    console.log(`[Serveo] Tunnel ready at ${publicUrl}`);
+
+    const monitor = monitorServeo(route, signal);
+    running.push(monitor);
+    const connection = Promise.race([ended.promise, monitor]);
+    if (startStack) {
+      const registration = registerTunnelWebhook(publicUrl, signal);
+      running.push(registration);
+      await Promise.race([connection, registration]);
+    }
+    return await connection;
+  } finally {
+    controller.abort();
+    await Promise.allSettled(running);
+  }
 }
 
 async function runSession(startStack: boolean) {
+  const contents = await Deno.readTextFile(localEnvFile).catch((error) => {
+    if (!startStack && error instanceof Deno.errors.NotFound) return "";
+    throw error;
+  });
+  const env = parseEnv(contents);
+  const key = env.SERVEO_SSH_KEY?.trim() ?? "";
+  const hostname = env.SERVEO_HOSTNAME?.trim() ?? "";
+  const sshArgs = serveoSshArgs(key, hostname);
   const controller = new AbortController();
   const { signal } = controller;
   const stop = () => controller.abort();
@@ -140,77 +315,53 @@ async function runSession(startStack: boolean) {
   if (Deno.build.os !== "windows") Deno.addSignalListener("SIGTERM", stop);
 
   const running: Promise<unknown>[] = [];
-  const exited: Promise<never>[] = [];
+  const failure = Promise.withResolvers<never>();
   function watch(child: Deno.ChildProcess, name: string) {
-    running.push(child.status);
-    exited.push(child.status.then(({ code }) => {
-      throw new Error(`${name} exited with code ${code}`);
-    }));
+    running.push(
+      child.status.then(({ code }) => {
+        failure.reject(new Error(`${name} exited with code ${code}`));
+      }, failure.reject),
+    );
   }
 
   try {
-    const node = await tailscaleStatus<{
-      BackendState?: string;
-      Self?: { DNSName?: string };
-    }>(["status", "--json"], signal);
-    const host = node.Self?.DNSName?.replace(/\.$/, "");
-    if (node.BackendState !== "Running" || !host) {
-      throw new Error("Connect Tailscale before starting the Telegram tunnel");
-    }
-    const funnelStatus = await tailscaleStatus<FunnelStatus | null>(
-      ["funnel", "status", "--json"],
-      signal,
-    );
-    const reuseFunnel = canReuseFunnel(host, funnelStatus);
-
     if (startStack) {
-      await Deno.stat(".env.local");
       await runTask(["start"], signal);
       watch(
         spawn(
           "supabase",
-          ["functions", "serve", "--env-file", ".env.local"],
+          ["functions", "serve", "--env-file", localEnvFile],
           signal,
         ),
         "Supabase Edge Functions",
       );
       await Promise.race([
-        ...exited,
+        failure.promise,
         waitForHttp(gateway + "/functions/v1/health", 200, signal),
       ]);
     }
 
     signal.throwIfAborted();
-    const proxy = Deno.serve({
-      hostname: "127.0.0.1",
-      port: proxyPort,
-      signal,
-      onListen() {},
-    }, (request) => forwardWebhook(request));
+    const proxy = Deno.serve(
+      {
+        hostname: proxyHost,
+        port: proxyPort,
+        signal,
+        onListen() {},
+      },
+      (request) => forwardWebhook(request),
+    );
     running.push(proxy.finished);
-    if (!reuseFunnel) {
-      watch(
-        spawn(
-          "tailscale",
-          ["funnel", `--https=${funnelPort}`, proxyUrl],
-          signal,
-        ),
-        "Tailscale Funnel",
-      );
-    }
-    const publicUrl = `https://${host}`;
-    await Promise.race([
-      ...exited,
-      waitForHttp(publicUrl + webhookPath, 405, signal, "HEAD"),
-    ]);
-    console.log(`Telegram tunnel ready at ${publicUrl}`);
-    if (startStack) {
-      await Promise.race([
-        ...exited,
-        runTask(["webhook:set", publicUrl], signal),
-      ]);
-    }
-    await Promise.race([...exited, proxy.finished]);
+    console.log(
+      key
+        ? `[Serveo] Using SSH key${hostname ? ` for ${hostname}` : ""}`
+        : "[Serveo] Default SSH identity (anonymous tunnels expire after 10 minutes)",
+    );
+    const tunnel = keepServeoConnected(signal, (signal, markReady) =>
+      connectServeo(sshArgs, hostname, startStack, signal, markReady),
+    );
+    running.push(tunnel);
+    await Promise.race([failure.promise, proxy.finished, tunnel]);
   } catch (error) {
     if (!signal.aborted) throw error;
   } finally {
@@ -230,13 +381,12 @@ async function main([action, publicUrl]: string[]) {
     throw new Error("Usage: deno task webhook:set <https://tunnel-host>");
   }
   const { config } = await import("../supabase/src/config.ts");
-  const { telegramApiClient } = await import(
-    "../supabase/src/adapters/telegram-api-client.ts"
-  );
+  const { telegramApiClient } =
+    await import("../supabase/src/adapters/telegram-api-client.ts");
   try {
     await registerWebhook(publicUrl, config.webhookSecret, telegramApiClient);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     throw new Error(message.replaceAll(config.telegramToken, "[redacted]"));
   }
 }
@@ -245,7 +395,7 @@ if (import.meta.main) {
   try {
     await main(Deno.args);
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
+    console.error(errorMessage(error));
     Deno.exitCode = 1;
   }
 }
