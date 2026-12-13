@@ -117,6 +117,23 @@ export function serveoSshArgs(key = "", hostname = "") {
     throw new Error("Set SERVEO_SSH_KEY to use a reserved SERVEO_HOSTNAME");
   }
 
+  const authArgs = key
+    ? ["-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-i", key]
+    : [
+      "-o",
+      "BatchMode=no",
+      "-o",
+      "PubkeyAuthentication=no",
+      "-o",
+      "IdentityFile=none",
+      "-o",
+      "IdentityAgent=none",
+      "-o",
+      "KbdInteractiveAuthentication=yes",
+      "-o",
+      "PreferredAuthentications=keyboard-interactive",
+    ];
+
   return [
     "-T",
     "-p",
@@ -131,9 +148,7 @@ export function serveoSshArgs(key = "", hostname = "") {
     "ServerAliveCountMax=3",
     "-o",
     "ExitOnForwardFailure=yes",
-    "-o",
-    "BatchMode=yes",
-    ...(key ? ["-o", "IdentitiesOnly=yes", "-i", key] : []),
+    ...authArgs,
     "-R",
     [hostname, "80", proxyHost, proxyPort].filter(Boolean).join(":"),
     "serveo.net",
@@ -257,6 +272,8 @@ async function connectServeo(
   const ssh = new Deno.Command("ssh", {
     args,
     signal,
+    // Let Serveo use keyboard-interactive without allowing terminal prompts.
+    env: { SSH_ASKPASS_REQUIRE: "force", SSH_ASKPASS: "" },
     stdin: "null",
     stdout: "piped",
     stderr: "piped",
@@ -363,7 +380,7 @@ async function runSession(startStack: boolean) {
     console.log(
       key
         ? `[Serveo] Using SSH key${hostname ? ` for ${hostname}` : ""}`
-        : "[Serveo] Default SSH identity (anonymous tunnels expire after 10 minutes)",
+        : "[Serveo] Anonymous SSH tunnel (expires after 10 minutes)",
     );
     const tunnel = keepServeoConnected(signal, (signal, markReady) =>
       connectServeo(sshArgs, hostname, startStack, signal, markReady),

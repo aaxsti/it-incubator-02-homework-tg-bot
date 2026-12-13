@@ -4,6 +4,7 @@
 title Telegram bot - system context
 
 Person(user, "Telegram user", "Uses the bot from a Telegram chat")
+Person(operator, "Operator", "Registers the webhook and checks service availability")
 System(bot, "Telegram bot", "Uses Supabase Edge Functions to provide currency conversion, weather, jokes, dog photos and random facts")
 System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
 System_Ext(frankfurterApi, "Frankfurter API", "Currency reference rates")
@@ -13,6 +14,7 @@ System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
 System_Ext(factApi, "Useless Facts API", "Random facts")
 
 Rel(user, telegram, "Sends commands and receives replies")
+Rel(operator, bot, "Registers the webhook and checks service availability", "HTTP(S)")
 Rel(telegram, bot, "Delivers chat updates by webhook", "HTTPS/JSON")
 Rel(bot, telegram, "Registers webhook and sends messages or photos", "HTTPS/JSON")
 Rel(bot, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")

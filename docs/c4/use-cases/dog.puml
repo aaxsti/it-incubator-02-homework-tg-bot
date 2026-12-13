@@ -21,7 +21,7 @@ Rel(router, dog, "/dog: Requests a random photo")
 Rel(dog, dogAdapter, "Fetches provider data")
 Rel(dogAdapter, dogApi, "GET /api/breeds/image/random", "HTTPS/JSON")
 Rel(router, presenter, "Formats the caption or fallback error")
-Rel(router, telegramAdapter, "Sends the photo or a text error")
+Rel(router, telegramAdapter, "Sends the photo or a text error. If sendPhoto fails, attempts a separate sendMessage")
 Rel(telegramAdapter, telegram, "sendPhoto or sendMessage", "HTTPS/JSON")
 
 SHOW_LEGEND()

@@ -4,7 +4,7 @@ import { withSupabase } from "@supabase/server";
 import { config } from "../../src/config.ts";
 import { telegramApiClient } from "../../src/adapters/telegram-api-client.ts";
 
-// Registers the telegram-webhook function as the bot's webhook; idempotent, safe to call any number of times
+// The handler sends a setWebhook request to Telegram when PUBLIC_URL is configured.
 export default {
   fetch: withSupabase(
     {

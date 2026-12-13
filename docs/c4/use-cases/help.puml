@@ -16,7 +16,7 @@ Container_Boundary(webhook, "telegram-webhook") {
 
 Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
 Rel(entry, router, "Passes the authenticated message")
-Rel(router, commands, "/help, empty or unknown command")
+Rel(router, commands, "/help, plain text, messages without text and unknown commands")
 Rel(router, presenter, "Formats the reply")
 Rel(presenter, commandHelp, "Looks up command details")
 Rel(router, telegramAdapter, "Sends the text reply")

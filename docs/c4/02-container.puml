@@ -13,8 +13,8 @@ System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
 System_Ext(factApi, "Useless Facts API", "Random facts")
 
 System_Boundary(bot, "Telegram bot") {
-    Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
-    Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL on each invocation, with JWT verification disabled and no handler authentication")
+    Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Checks the Telegram secret header and routes new chat messages")
+    Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL when the request reaches the handler. Supabase answers OPTIONS with 204")
     Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
 }
 
@@ -22,7 +22,7 @@ Rel(user, telegram, "Sends commands and receives replies")
 Rel(telegram, webhook, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
 Rel(webhook, telegram, "sendMessage or sendPhoto", "HTTPS/JSON")
 Rel(operator, setWebhook, "Invokes /functions/v1/set-webhook", "HTTP(S)")
-Rel(setWebhook, telegram, "setWebhook with target URL and secret token", "HTTPS/JSON")
+Rel(setWebhook, telegram, "setWebhook with target URL, secret token and allowed_updates set to message", "HTTPS/JSON")
 Rel(operator, health, "GET /functions/v1/health", "HTTP(S)")
 Rel(webhook, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")
 Rel(webhook, weatherApi, "Gets current weather", "HTTPS/JSON")
