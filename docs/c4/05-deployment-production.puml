@@ -1,0 +1,37 @@
+@startuml 05-deployment-production
+!include <C4/C4_Deployment>
+
+title Telegram bot - production deployment on Supabase Cloud
+
+Person(operator, "Operator", "Registers the production webhook and checks availability")
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(frankfurterApi, "Frankfurter API", "Currency reference rates")
+System_Ext(weatherApi, "WeatherAPI.com", "Current weather by city")
+System_Ext(jokeApi, "JokeAPI", "Safe jokes by category")
+System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
+System_Ext(factApi, "Useless Facts API", "Random facts")
+
+Deployment_Node(cloud, "Supabase Cloud project", "Managed Supabase") {
+    Container(gateway, "Public Supabase API gateway", "HTTPS", "Routes /functions/v1/* on the project URL")
+    Deployment_Node(runtime, "Managed Edge Runtime", "Deno") {
+        Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
+        Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL")
+        Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
+    }
+}
+
+Rel(telegram, gateway, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(operator, gateway, "Invokes set-webhook and checks GET /functions/v1/health", "HTTPS")
+Rel(gateway, webhook, "Routes telegram-webhook")
+Rel(gateway, setWebhook, "Routes set-webhook")
+Rel(gateway, health, "Routes health")
+Rel(setWebhook, telegram, "setWebhook with the production PUBLIC_URL and secret token", "HTTPS/JSON")
+Rel(webhook, telegram, "sendMessage or sendPhoto", "HTTPS/JSON")
+Rel(webhook, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")
+Rel(webhook, weatherApi, "Gets current weather", "HTTPS/JSON")
+Rel(webhook, jokeApi, "Gets jokes", "HTTPS/JSON")
+Rel(webhook, dogApi, "Gets dog image URLs", "HTTPS/JSON")
+Rel(webhook, factApi, "Gets random facts", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

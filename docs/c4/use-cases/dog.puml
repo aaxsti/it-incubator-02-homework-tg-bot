@@ -1,0 +1,28 @@
+@startuml dog
+!include <C4/C4_Component>
+
+title /dog - Random dog photo (C4 components)
+
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
+    Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
+    Component(dog, "Show dog", "Application", "Returns a random photo URL or an error")
+    Component(presenter, "Dog presenter", "Presentation", "Formats a photo caption or text error")
+    Component(dogAdapter, "Dog API client", "Adapter", "Fetches random HTTPS photo URLs")
+    Component(telegramAdapter, "Telegram API client", "Adapter", "Sends photos and text messages")
+}
+
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(entry, router, "Passes the authenticated message")
+Rel(router, dog, "/dog: Requests a random photo")
+Rel(dog, dogAdapter, "Fetches provider data")
+Rel(dogAdapter, dogApi, "GET /api/breeds/image/random", "HTTPS/JSON")
+Rel(router, presenter, "Formats the caption or fallback error")
+Rel(router, telegramAdapter, "Sends the photo or a text error")
+Rel(telegramAdapter, telegram, "sendPhoto or sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

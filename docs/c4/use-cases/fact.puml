@@ -1,0 +1,28 @@
+@startuml fact
+!include <C4/C4_Component>
+
+title /fact - Random fact (C4 components)
+
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(factApi, "Useless Facts API", "Random facts")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
+    Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
+    Component(fact, "Show fact", "Application", "Returns a random fact or an error")
+    Component(presenter, "Fact presenter", "Presentation", "Formats fact text or an error")
+    Component(factAdapter, "Fact API client", "Adapter", "Fetches and validates random facts")
+    Component(telegramAdapter, "Telegram API client", "Adapter", "Sends text messages")
+}
+
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(entry, router, "Passes the authenticated message")
+Rel(router, fact, "/fact: Requests a random fact")
+Rel(fact, factAdapter, "Fetches provider data")
+Rel(factAdapter, factApi, "GET /api/v2/facts/random", "HTTPS/JSON")
+Rel(router, presenter, "Formats the reply")
+Rel(router, telegramAdapter, "Sends the text reply")
+Rel(telegramAdapter, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

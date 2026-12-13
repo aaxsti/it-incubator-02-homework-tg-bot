@@ -1,0 +1,53 @@
+@startuml 04-deployment-local
+!include <C4/C4_Deployment>
+
+title Telegram bot - local deployment (deno task dev:start)
+
+Person(developer, "Developer", "Starts and monitors the local environment")
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(serveo, "Serveo", "Public HTTPS endpoint for the reverse SSH tunnel")
+System_Ext(frankfurterApi, "Frankfurter API", "Currency reference rates")
+System_Ext(weatherApi, "WeatherAPI.com", "Current weather by city")
+System_Ext(jokeApi, "JokeAPI", "Safe jokes by category")
+System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
+System_Ext(factApi, "Useless Facts API", "Random facts")
+
+Deployment_Node(workstation, "Developer workstation", "Local machine") {
+    Deployment_Node(host, "Host processes", "Deno and OpenSSH") {
+        Container(dev, "Development script", "Deno / scripts/dev.ts", "Starts the stack, checks readiness, maintains the tunnel and registers the webhook when its URL changes")
+        Container(proxy, "Webhook proxy", "Deno / scripts/dev.ts", "Listens on 127.0.0.1:80 and forwards only POST to the webhook path, preserving the Telegram secret header")
+        Container(ssh, "SSH tunnel client", "OpenSSH", "Uses reverse port forwarding to reach the local proxy")
+    }
+    Deployment_Node(stack, "Local Supabase stack", "Supabase CLI / Docker") {
+        Container(gateway, "Supabase API gateway", "HTTP :54321", "Routes /functions/v1/* to Edge Runtime")
+        Deployment_Node(runtime, "Local Edge Runtime", "Deno 2", "Serves functions with hot reload and .env.local") {
+            Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
+            Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL")
+            Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
+        }
+    }
+}
+
+Rel(developer, dev, "Runs deno task dev:start")
+Rel(dev, runtime, "Starts supabase functions serve after supabase start")
+Rel(dev, gateway, "Checks GET /functions/v1/health", "HTTP")
+Rel(dev, ssh, "Starts and reconnects SSH")
+Rel(ssh, serveo, "Establishes reverse port forwarding", "SSH")
+Rel(dev, telegram, "webhook:set calls getWebhookInfo and setWebhook when URL changes", "HTTPS/JSON")
+Rel(telegram, serveo, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(serveo, ssh, "Delivers webhook requests through the reverse tunnel", "SSH")
+Rel(ssh, proxy, "Forwards requests to 127.0.0.1:80", "HTTP")
+Rel(proxy, gateway, "Forwards POST /functions/v1/telegram-webhook to 127.0.0.1:54321", "HTTP/JSON")
+Rel(gateway, webhook, "Routes telegram-webhook")
+Rel(gateway, health, "Routes health")
+Rel(gateway, setWebhook, "Routes set-webhook for local calls")
+Rel(setWebhook, telegram, "setWebhook if invoked with PUBLIC_URL configured", "HTTPS/JSON")
+Rel(webhook, telegram, "sendMessage or sendPhoto", "HTTPS/JSON")
+Rel(webhook, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")
+Rel(webhook, weatherApi, "Gets current weather", "HTTPS/JSON")
+Rel(webhook, jokeApi, "Gets jokes", "HTTPS/JSON")
+Rel(webhook, dogApi, "Gets dog image URLs", "HTTPS/JSON")
+Rel(webhook, factApi, "Gets random facts", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

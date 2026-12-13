@@ -1,0 +1,26 @@
+@startuml help
+!include <C4/C4_Component>
+
+title /help - Command list (C4 components)
+
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
+    Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
+    Component(commands, "Show commands", "Application", "Returns supported command names")
+    Component(presenter, "Commands presenter", "Presentation", "Formats commands with arguments and examples")
+    Component(commandHelp, "Command help", "Presentation", "Defines arguments and examples")
+    Component(telegramAdapter, "Telegram API client", "Adapter", "Sends text messages")
+}
+
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(entry, router, "Passes the authenticated message")
+Rel(router, commands, "/help, empty or unknown command")
+Rel(router, presenter, "Formats the reply")
+Rel(presenter, commandHelp, "Looks up command details")
+Rel(router, telegramAdapter, "Sends the text reply")
+Rel(telegramAdapter, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

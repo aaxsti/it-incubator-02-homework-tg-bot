@@ -1,0 +1,28 @@
+@startuml joke
+!include <C4/C4_Component>
+
+title /joke - Random joke (C4 components)
+
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(jokeApi, "JokeAPI", "Safe jokes by category")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
+    Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
+    Component(joke, "Show joke", "Application", "Validates the category and defaults to Any")
+    Component(presenter, "Joke presenter", "Presentation", "Formats a single or two-part joke, or an error")
+    Component(jokeAdapter, "Joke API client", "Adapter", "Fetches safe-mode jokes")
+    Component(telegramAdapter, "Telegram API client", "Adapter", "Sends text messages")
+}
+
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(entry, router, "Passes the authenticated message")
+Rel(router, joke, "/joke: Passes the optional category")
+Rel(joke, jokeAdapter, "Fetches provider data")
+Rel(jokeAdapter, jokeApi, "GET /joke/{category}?safe-mode", "HTTPS/JSON")
+Rel(router, presenter, "Formats the reply")
+Rel(router, telegramAdapter, "Sends the text reply")
+Rel(telegramAdapter, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

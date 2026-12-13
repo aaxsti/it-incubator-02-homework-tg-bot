@@ -1,0 +1,28 @@
+@startuml weather
+!include <C4/C4_Component>
+
+title /weather - Current weather (C4 components)
+
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "Current weather by city")
+
+Container_Boundary(webhook, "telegram-webhook") {
+    Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
+    Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
+    Component(weather, "Show weather", "Application", "Validates the city and returns current weather")
+    Component(presenter, "Weather presenter", "Presentation", "Formats current weather or an error")
+    Component(weatherAdapter, "WeatherAPI.com client", "Adapter", "Fetches current weather")
+    Component(telegramAdapter, "Telegram API client", "Adapter", "Sends text messages")
+}
+
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(entry, router, "Passes the authenticated message")
+Rel(router, weather, "/weather: Passes the city name")
+Rel(weather, weatherAdapter, "Fetches provider data")
+Rel(weatherAdapter, weatherApi, "GET /v1/current.json with lang=ru", "HTTPS/JSON")
+Rel(router, presenter, "Formats the reply")
+Rel(router, telegramAdapter, "Sends the text reply")
+Rel(telegramAdapter, telegram, "sendMessage", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

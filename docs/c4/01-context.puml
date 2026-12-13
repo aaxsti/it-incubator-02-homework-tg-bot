@@ -1,0 +1,25 @@
+@startuml 01-context
+!include <C4/C4_Context>
+
+title Telegram bot - system context
+
+Person(user, "Telegram user", "Uses the bot from a Telegram chat")
+System(bot, "Telegram bot", "Uses Supabase Edge Functions to provide currency conversion, weather, jokes, dog photos and random facts")
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(frankfurterApi, "Frankfurter API", "Currency reference rates")
+System_Ext(weatherApi, "WeatherAPI.com", "Current weather by city")
+System_Ext(jokeApi, "JokeAPI", "Safe jokes by category")
+System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
+System_Ext(factApi, "Useless Facts API", "Random facts")
+
+Rel(user, telegram, "Sends commands and receives replies")
+Rel(telegram, bot, "Delivers chat updates by webhook", "HTTPS/JSON")
+Rel(bot, telegram, "Registers webhook and sends messages or photos", "HTTPS/JSON")
+Rel(bot, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")
+Rel(bot, weatherApi, "Gets current weather", "HTTPS/JSON")
+Rel(bot, jokeApi, "Gets jokes", "HTTPS/JSON")
+Rel(bot, dogApi, "Gets dog image URLs", "HTTPS/JSON")
+Rel(bot, factApi, "Gets random facts", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml

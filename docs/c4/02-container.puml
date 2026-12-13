@@ -1,0 +1,34 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+title Telegram bot - containers
+
+Person(user, "Telegram user", "Uses the bot from a Telegram chat")
+Person(operator, "Operator", "Registers the webhook and checks service availability")
+System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
+System_Ext(frankfurterApi, "Frankfurter API", "Currency reference rates")
+System_Ext(weatherApi, "WeatherAPI.com", "Current weather by city")
+System_Ext(jokeApi, "JokeAPI", "Safe jokes by category")
+System_Ext(dogApi, "Dog CEO API", "Random dog image URLs")
+System_Ext(factApi, "Useless Facts API", "Random facts")
+
+System_Boundary(bot, "Telegram bot") {
+    Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
+    Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL")
+    Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
+}
+
+Rel(user, telegram, "Sends commands and receives replies")
+Rel(telegram, webhook, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
+Rel(webhook, telegram, "sendMessage or sendPhoto", "HTTPS/JSON")
+Rel(operator, setWebhook, "Invokes /functions/v1/set-webhook", "HTTP(S)")
+Rel(setWebhook, telegram, "setWebhook with target URL and secret token", "HTTPS/JSON")
+Rel(operator, health, "GET /functions/v1/health", "HTTP(S)")
+Rel(webhook, frankfurterApi, "Gets exchange rates", "HTTPS/JSON")
+Rel(webhook, weatherApi, "Gets current weather", "HTTPS/JSON")
+Rel(webhook, jokeApi, "Gets jokes", "HTTPS/JSON")
+Rel(webhook, dogApi, "Gets dog image URLs", "HTTPS/JSON")
+Rel(webhook, factApi, "Gets random facts", "HTTPS/JSON")
+
+SHOW_LEGEND()
+@enduml
