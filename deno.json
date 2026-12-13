@@ -1,6 +1,5 @@
 {
   "workspace": [
-    "./scripts",
     "./supabase/functions/health",
     "./supabase/functions/set-webhook",
     "./supabase/functions/telegram-webhook"
