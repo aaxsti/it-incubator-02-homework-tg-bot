@@ -71,6 +71,61 @@ async function runTask(args: string[], signal: AbortSignal) {
   }
 }
 
+export async function ensureWindowsDocker(
+  signal: AbortSignal,
+  runDocker = (args: string[], signal: AbortSignal) =>
+    new Deno.Command("docker", { args, signal }).output(),
+) {
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+  const decoder = new TextDecoder();
+
+  async function linuxEngineReady() {
+    deadline.throwIfAborted();
+    const info = await runDocker(["info", "--format", "{{.OSType}}"], deadline);
+    deadline.throwIfAborted();
+    if (!info.success) return false;
+    if (decoder.decode(info.stdout).trim() !== "linux") {
+      throw new Error(
+        'Supabase needs Linux containers. Select "Switch to Linux containers" in the Docker Desktop menu.',
+      );
+    }
+    return true;
+  }
+
+  try {
+    if (await linuxEngineReady()) return;
+
+    console.log("[Docker] Starting Docker Desktop");
+    const start = await runDocker(["desktop", "start"], deadline);
+    deadline.throwIfAborted();
+    if (!start.success) {
+      const details = decoder.decode(start.stderr).trim();
+      throw new Error(
+        `Docker Desktop could not start (exit code ${start.code}). ` +
+          "Open Docker Desktop manually and retry." +
+          (details ? `\n${details}` : ""),
+      );
+    }
+
+    while (!(await linuxEngineReady())) {
+      await delay(1_000, undefined, { signal: deadline });
+    }
+  } catch (error) {
+    signal.throwIfAborted();
+    if (deadline.aborted) {
+      throw new Error(
+        "Docker's Linux engine did not respond within 2 minutes. Check Docker Desktop and retry.",
+      );
+    }
+    if (error instanceof Deno.errors.NotFound) {
+      throw new Error(
+        "Docker CLI was not found. Install Docker Desktop and make sure docker is on PATH.",
+      );
+    }
+    throw error;
+  }
+}
+
 async function waitForHttp(
   url: string,
   status: number,
@@ -351,6 +406,7 @@ async function runSession(startStack: boolean) {
 
   try {
     if (startStack) {
+      if (Deno.build.os === "windows") await ensureWindowsDocker(signal);
       await runTask(["start"], signal);
       watch(
         spawn(

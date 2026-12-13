@@ -7,7 +7,7 @@
   "tasks": {
     "dev:start": {
       "description": "Start Supabase and Edge Functions, keep Serveo connected, and update the Telegram webhook when its URL changes",
-      "command": "deno run --allow-read=.env.local --allow-run=deno,supabase,ssh --allow-net scripts/dev.ts start"
+      "command": "deno run --allow-read=.env.local --allow-run=deno,docker,supabase,ssh --allow-net scripts/dev.ts start"
     },
     "dev": {
       "description": "Start Supabase and Edge Functions with hot reload for local development",

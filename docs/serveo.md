@@ -1,10 +1,15 @@
 # Туннель Serveo для разработки
 
-Для локального запуска нужны Deno, Supabase CLI, запущенный Docker и OpenSSH.
+Для локального запуска нужны Deno, Supabase CLI, Docker и OpenSSH.
 Команды выполняются из корня проекта. Скопируйте `.env.example` в
 `.env.local` и заполните `TELEGRAM_BOT_TOKEN`, `WEBHOOK_SECRET` и
 `WEATHER_API_KEY`. Для прокси нужен свободный порт `127.0.0.1:80`. Supabase
 API gateway использует порт `54321`.
+
+На Windows установите Docker Desktop с поддержкой команды
+`docker desktop start` и выберите режим Linux-контейнеров. Если движок
+недоступен, `deno task dev:start` запустит Docker Desktop и подождёт до двух
+минут. На других ОС запустите Docker перед запуском проекта.
 
 Запустите `deno task dev:start`. Скрипт поднимет локальный Supabase, дождётся
 ответа функции `health`, запустит прокси и откроет HTTPS-туннель через Serveo.
