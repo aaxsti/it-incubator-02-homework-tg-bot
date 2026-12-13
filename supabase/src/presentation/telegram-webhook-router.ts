@@ -99,7 +99,11 @@ export async function routeMessage(message: TelegramMessage): Promise<void> {
         return;
       }
       try {
-        await telegramApiClient.sendPhoto(chatId, result.data.photoUrl);
+        await telegramApiClient.sendPhoto(
+          chatId,
+          result.data.photoUrl,
+          dogPresenter.format(result),
+        );
       } catch {
         const fallback = dogPresenter.format({
           ok: false,

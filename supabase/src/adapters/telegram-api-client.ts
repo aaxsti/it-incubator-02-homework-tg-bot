@@ -24,8 +24,12 @@ export const telegramApiClient = {
   sendMessage(chatId: number, text: string) {
     return telegramApiClient.call("sendMessage", { chat_id: chatId, text });
   },
-  sendPhoto(chatId: number, photo: string) {
-    return telegramApiClient.call("sendPhoto", { chat_id: chatId, photo });
+  sendPhoto(chatId: number, photo: string, caption?: string) {
+    return telegramApiClient.call("sendPhoto", {
+      chat_id: chatId,
+      photo,
+      caption,
+    });
   },
   getWebhookInfo(): Promise<{ url: string }> {
     return telegramApiClient.call("getWebhookInfo", {});
