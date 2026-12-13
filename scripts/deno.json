@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "types": ["npm:@types/node@26.5.1"]
+  }
+}

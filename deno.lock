@@ -1,0 +1,44 @@
+{
+  "version": "5",
+  "specifiers": {
+    "npm:@types/node@26.5.1": "26.5.1"
+  },
+  "npm": {
+    "@types/node@26.5.1": {
+      "integrity": "sha512-CzNm2FezW4VR/LjG6yUdiEgLE/rAQ9Slj5gCu/C2VrdcW7I0ahNZ8DRbHT7zOZ6r3ONgd/bsQIeSaoDGrd1C6g==",
+      "dependencies": [
+        "undici-types"
+      ]
+    },
+    "undici-types@8.9.0": {
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="
+    }
+  },
+  "workspace": {
+    "members": {
+      "scripts": {
+        "dependencies": [
+          "npm:@types/node@26.5.1"
+        ]
+      },
+      "supabase/functions/health": {
+        "dependencies": [
+          "jsr:@supabase/functions-js@2",
+          "jsr:@supabase/server@1"
+        ]
+      },
+      "supabase/functions/set-webhook": {
+        "dependencies": [
+          "jsr:@supabase/functions-js@2",
+          "jsr:@supabase/server@1"
+        ]
+      },
+      "supabase/functions/telegram-webhook": {
+        "dependencies": [
+          "jsr:@supabase/functions-js@2",
+          "jsr:@supabase/server@1"
+        ]
+      }
+    }
+  }
+}
