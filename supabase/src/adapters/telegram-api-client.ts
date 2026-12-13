@@ -10,13 +10,19 @@ export const telegramApiClient = {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       },
-    );
-    const result = await response.json();
-    if (!response.ok || !result.ok) {
+    ).catch(() => {
+      throw new Error(`Telegram API ${method} request failed`);
+    });
+    if (!response.ok) {
       throw new Error(
-        `Telegram API ${method} failed: ${
-          result.description ?? response.statusText
-        }`,
+        `Telegram API ${method} failed with HTTP ${response.status}`,
+      );
+    }
+
+    const result = await response.json().catch(() => null);
+    if (result?.ok !== true || result.result == null) {
+      throw new Error(
+        `Telegram API ${method} failed or returned an invalid response`,
       );
     }
     return result.result;
