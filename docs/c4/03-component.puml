@@ -16,7 +16,7 @@ Container_Boundary(webhook, "telegram-webhook") {
     Component(config, "Environment configuration", "TypeScript", "Reads bot token, webhook secret and weather API key")
     Component(presenters, "Command presenters", "Presentation", "Format replies, photo captions and errors")
     Component(commandHelp, "Command help", "Presentation", "Defines arguments and examples used by start and help")
-    Component(start, "Show start", "Application", "Builds a greeting from the sender name and command list")
+    Component(start, "Show start", "Application", "Returns the trimmed sender name and command list")
     Component(commands, "Show commands", "Application", "Returns supported command names")
     Component(currency, "Convert currency", "Application", "Validates arguments and calculates the converted amount")
     Component(weather, "Show weather", "Application", "Validates the city and returns current weather")
@@ -33,7 +33,7 @@ Container_Boundary(webhook, "telegram-webhook") {
 }
 
 Rel(telegram, entry, "POST /functions/v1/telegram-webhook", "HTTPS/JSON")
-Rel(entry, router, "Passes the authenticated message")
+Rel(entry, router, "Passes the message from a request with a valid secret header")
 Rel(entry, config, "Reads WEBHOOK_SECRET")
 Rel(router, start, "/start")
 Rel(router, commands, "/help, empty or unknown command")

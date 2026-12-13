@@ -15,7 +15,7 @@ Deployment_Node(cloud, "Supabase Cloud project", "Managed Supabase") {
     Container(gateway, "Public Supabase API gateway", "HTTPS", "Routes /functions/v1/* on the project URL")
     Deployment_Node(runtime, "Managed Edge Runtime", "Deno") {
         Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
-        Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL")
+        Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL on each invocation. JWT verification is disabled and the handler has no authentication or method check")
         Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
     }
 }

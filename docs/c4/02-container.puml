@@ -14,7 +14,7 @@ System_Ext(factApi, "Useless Facts API", "Random facts")
 
 System_Boundary(bot, "Telegram bot") {
     Container(webhook, "telegram-webhook", "Supabase Edge Function / Deno", "Validates Telegram updates and handles chat commands")
-    Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL")
+    Container(setWebhook, "set-webhook", "Supabase Edge Function / Deno", "Registers the webhook URL built from PUBLIC_URL on each invocation, with JWT verification disabled and no handler authentication")
     Container(health, "health", "Supabase Edge Function / Deno", "Returns status ok on GET")
 }
 

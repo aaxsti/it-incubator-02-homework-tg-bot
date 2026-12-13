@@ -8,7 +8,7 @@ System_Ext(telegram, "Telegram", "Messaging platform and Bot API")
 Container_Boundary(webhook, "telegram-webhook") {
     Component(entry, "Webhook entry point", "Deno / TypeScript", "Accepts POST, verifies the Telegram secret header and passes message updates to the router")
     Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
-    Component(start, "Show start", "Application", "Builds a greeting from the sender name and command list")
+    Component(start, "Show start", "Application", "Returns the trimmed sender name and command list")
     Component(commands, "Show commands", "Application", "Returns supported command names")
     Component(presenter, "Start presenter", "Presentation", "Formats the greeting and command examples")
     Component(commandHelp, "Command help", "Presentation", "Defines arguments and examples")

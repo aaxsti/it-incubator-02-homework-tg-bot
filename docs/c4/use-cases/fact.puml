@@ -11,7 +11,7 @@ Container_Boundary(webhook, "telegram-webhook") {
     Component(router, "Telegram webhook router", "Presentation", "Parses chat messages, dispatches commands and sends replies")
     Component(fact, "Show fact", "Application", "Returns a random fact or an error")
     Component(presenter, "Fact presenter", "Presentation", "Formats fact text or an error")
-    Component(factAdapter, "Fact API client", "Adapter", "Fetches and validates random facts")
+    Component(factAdapter, "Fact API client", "Adapter", "Uses the provider default language and validates non-blank fact text")
     Component(telegramAdapter, "Telegram API client", "Adapter", "Sends text messages")
 }
 
